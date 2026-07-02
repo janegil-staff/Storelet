@@ -4,9 +4,12 @@ import { useEffect, useState, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { api } from '../../../lib/api.js';
 import { formatMoney } from '../../../lib/money.js';
+import { useI18n, Controls } from '../../../components/Providers.js';
+import ImageUploader from '../../../components/ImageUploader.js';
 
 export default function Dashboard() {
   const router = useRouter();
+  const { t } = useI18n();
   const [stores, setStores] = useState(null);
   const [active, setActive] = useState(null);
   const [tab, setTab] = useState('products');
@@ -44,8 +47,6 @@ export default function Dashboard() {
 
   async function createStore(e) {
     e.preventDefault();
-    // Read from state, fall back to the live input value — robust against any
-    // controlled-input timing issue.
     const name = (newStore || newStoreRef.current?.value || '').trim();
     if (!name) { newStoreRef.current?.focus(); return; }
     setCreating(true); setError('');
@@ -71,109 +72,89 @@ export default function Dashboard() {
 
   async function logout() { await api('/api/auth/me', { method: 'DELETE' }); router.push('/login'); }
 
-  if (stores === null) {
-    return <div className="auth-wrap"><div className="muted">Loading your workspace…</div></div>;
-  }
+  if (stores === null) return <div className="auth-wrap"><div className="muted">{t('dash.loading')}</div></div>;
 
   const revenue = orders.filter(o => o.paymentStatus === 'paid').reduce((s, o) => s + o.totalMinor, 0);
 
   return (
     <div className="shell">
       <aside className="sidebar">
-        <div className="brand" style={{ padding: '4px 8px 10px' }}>
-          <span className="brand-mark">S</span>Storelet
-        </div>
-        <div className="nav-label">Your shops</div>
+        <div className="brand" style={{ padding: '4px 8px 10px' }}><span className="brand-mark">S</span>Storelet</div>
+        <div className="nav-label">{t('dash.yourShops')}</div>
         {stores.map((s) => (
           <div key={s._id} className={`store-pill ${active?._id === s._id ? 'active' : ''}`} onClick={() => selectStore(s)}>
             <span className="store-dot" />{s.name}
           </div>
         ))}
-
         <form onSubmit={createStore} style={{ padding: '10px 8px 4px' }}>
           <input ref={newStoreRef} className="input" style={{ fontSize: 13, marginBottom: 8 }}
-            placeholder="New shop name" value={newStore} onChange={e => setNewStore(e.target.value)} />
-          <button className="btn btn-sm btn-block" disabled={creating}>
-            {creating ? 'Creating…' : 'Open a shop'}
-          </button>
+            placeholder={t('dash.newShopName')} value={newStore} onChange={e => setNewStore(e.target.value)} />
+          <button className="btn btn-sm btn-block" disabled={creating}>{creating ? t('dash.creating') : t('dash.openShop')}</button>
         </form>
-
         <div className="spacer" />
-        <button className="btn btn-ghost btn-sm btn-block" onClick={logout}>Sign out</button>
+        <div style={{ padding: '0 8px 10px' }}><Controls /></div>
+        <button className="btn btn-ghost btn-sm btn-block" onClick={logout}>{t('signOut')}</button>
       </aside>
 
       <main>
         {error && <div className="error">{error}</div>}
-
         {!active ? (
-          <div className="empty">
-            <div className="h2">No shops yet</div>
-            <p>Name your first shop in the sidebar to start selling.</p>
-          </div>
+          <div className="empty"><div className="h2">{t('dash.noShops')}</div><p>{t('dash.noShopsSub')}</p></div>
         ) : (
           <>
             <div className="row" style={{ justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 20 }}>
               <div>
-                <div className="eyebrow">Your shop</div>
+                <div className="eyebrow">{t('dash.yourShop')}</div>
                 <div className="h1">{active.name}</div>
                 <a className="link" href={`/store/${active.slug}`} target="_blank" rel="noreferrer" style={{ fontSize: 14 }}>
                   storelet.app/store/{active.slug} ↗
                 </a>
               </div>
-              <a className="btn btn-ghost btn-sm" href={`/store/${active.slug}`} target="_blank" rel="noreferrer">
-                View storefront
-              </a>
+              <a className="btn btn-ghost btn-sm" href={`/store/${active.slug}`} target="_blank" rel="noreferrer">{t('dash.viewStore')}</a>
             </div>
 
-            {/* Stat strip */}
             <div className="grid" style={{ gridTemplateColumns: 'repeat(3,1fr)', marginBottom: 26 }}>
-              <div className="card" style={{ padding: 18 }}>
-                <div className="eyebrow">Products</div>
-                <div className="display tabnums" style={{ fontSize: 30 }}>{products.length}</div>
-              </div>
-              <div className="card" style={{ padding: 18 }}>
-                <div className="eyebrow">Orders</div>
-                <div className="display tabnums" style={{ fontSize: 30 }}>{orders.length}</div>
-              </div>
-              <div className="card" style={{ padding: 18 }}>
-                <div className="eyebrow">Revenue</div>
-                <div className="display tabnums" style={{ fontSize: 30, color: 'var(--forest)' }}>{formatMoney(revenue, active.currency)}</div>
-              </div>
+              <div className="card" style={{ padding: 18 }}><div className="eyebrow">{t('dash.products')}</div><div className="display tabnums" style={{ fontSize: 30 }}>{products.length}</div></div>
+              <div className="card" style={{ padding: 18 }}><div className="eyebrow">{t('dash.orders')}</div><div className="display tabnums" style={{ fontSize: 30 }}>{orders.length}</div></div>
+              <div className="card" style={{ padding: 18 }}><div className="eyebrow">{t('dash.revenue')}</div><div className="display tabnums" style={{ fontSize: 30, color: 'var(--forest)' }}>{formatMoney(revenue, active.currency)}</div></div>
             </div>
 
             <div className="row" style={{ gap: 8, marginBottom: 20 }}>
-              <button className={`tab ${tab === 'products' ? 'active' : ''}`} onClick={() => setTab('products')}>Products</button>
-              <button className={`tab ${tab === 'orders' ? 'active' : ''}`} onClick={() => setTab('orders')}>Orders</button>
+              <button className={`tab ${tab === 'products' ? 'active' : ''}`} onClick={() => setTab('products')}>{t('dash.products')}</button>
+              <button className={`tab ${tab === 'orders' ? 'active' : ''}`} onClick={() => setTab('orders')}>{t('dash.orders')}</button>
             </div>
 
             {tab === 'products' && (
               <>
                 <div className="card" style={{ marginBottom: 22 }}>
-                  <div className="eyebrow">Add a product</div>
+                  <div className="eyebrow">{t('dash.addProduct')}</div>
                   <form onSubmit={addProduct}>
-                    <div className="field"><label>Title</label><input className="input" value={p.title} onChange={e => setP({ ...p, title: e.target.value })} placeholder="Handmade ceramic mug" /></div>
+                    <div className="field"><label>{t('dash.title')}</label><input className="input" value={p.title} onChange={e => setP({ ...p, title: e.target.value })} /></div>
                     <div className="row" style={{ gap: 12 }}>
-                      <div className="field" style={{ flex: 1 }}><label>Price ({active.currency.toUpperCase()})</label><input className="input" value={p.priceMajor} onChange={e => setP({ ...p, priceMajor: e.target.value })} placeholder="24.00" /></div>
-                      <div className="field" style={{ flex: 1 }}><label>Stock</label><input className="input" value={p.stock} onChange={e => setP({ ...p, stock: e.target.value })} placeholder="50" /></div>
+                      <div className="field" style={{ flex: 1 }}><label>{t('dash.price')} ({active.currency.toUpperCase()})</label><input className="input" value={p.priceMajor} onChange={e => setP({ ...p, priceMajor: e.target.value })} placeholder="24.00" /></div>
+                      <div className="field" style={{ flex: 1 }}><label>{t('dash.stock')}</label><input className="input" value={p.stock} onChange={e => setP({ ...p, stock: e.target.value })} placeholder="50" /></div>
                     </div>
-                    <div className="field"><label>Image URL (optional)</label><input className="input" value={p.imageUrl} onChange={e => setP({ ...p, imageUrl: e.target.value })} placeholder="https://…" /></div>
-                    <button className="btn">Add product</button>
+                    <div className="field">
+                      <ImageUploader
+                        label={t('dash.productImage')}
+                        value={p.imageUrl}
+                        onUploaded={(url) => setP({ ...p, imageUrl: url })}
+                      />
+                    </div>
+                    <button className="btn">{t('dash.addBtn')}</button>
                   </form>
                 </div>
-
                 {products.length === 0 ? (
-                  <div className="empty"><div className="h2">Your shelves are empty</div><p>Add your first product above — it'll appear in your storefront instantly.</p></div>
+                  <div className="empty"><div className="h2">{t('dash.emptyShelves')}</div><p>{t('dash.emptyShelvesSub')}</p></div>
                 ) : (
                   <div className="grid grid-3">
                     {products.map(pr => (
                       <div key={pr._id} className="product-card">
-                        <div className="product-img" style={{ backgroundImage: pr.imageUrl ? `url(${pr.imageUrl})` : 'none' }}>
-                          {!pr.imageUrl && 'No image'}
-                        </div>
+                        <div className="product-img" style={{ backgroundImage: pr.imageUrl ? `url(${pr.imageUrl})` : 'none' }}>{!pr.imageUrl && 'No image'}</div>
                         <div className="product-body">
                           <span className="product-title">{pr.title}</span>
                           <span className="product-price">{formatMoney(pr.priceMinor, active.currency)}</span>
-                          <span className="muted" style={{ fontSize: 13 }}>{pr.stock} in stock</span>
+                          <span className="muted" style={{ fontSize: 13 }}>{pr.stock} {t('dash.inStock')}</span>
                         </div>
                       </div>
                     ))}
@@ -184,14 +165,14 @@ export default function Dashboard() {
 
             {tab === 'orders' && (
               orders.length === 0 ? (
-                <div className="empty"><div className="h2">No orders yet</div><p>When customers buy, their orders show up here.</p></div>
+                <div className="empty"><div className="h2">{t('dash.noOrders')}</div><p>{t('dash.noOrdersSub')}</p></div>
               ) : (
                 orders.map(o => (
                   <div key={o._id} className="card" style={{ marginBottom: 12, padding: 18 }}>
                     <div className="row" style={{ justifyContent: 'space-between' }}>
                       <div>
                         <div className="h2" style={{ fontSize: 17 }}>{formatMoney(o.totalMinor, o.currency)}</div>
-                        <div className="muted" style={{ fontSize: 13 }}>{o.lines.length} item{o.lines.length !== 1 ? 's' : ''} · {o.customerEmail || 'no email'}</div>
+                        <div className="muted" style={{ fontSize: 13 }}>{o.lines.length} {o.lines.length !== 1 ? t('dash.items') : t('dash.item')} · {o.customerEmail || t('dash.noEmail')}</div>
                       </div>
                       <span className={`badge badge-${o.paymentStatus}`}>{o.paymentStatus}</span>
                     </div>
